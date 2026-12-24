@@ -31,8 +31,9 @@ Lo Splitter usa la posizione fisica delle immagini DICOM e la geometria del fant
 
 Scarica il repository completo, estrai lo ZIP e apri [index.html](./index.html) con **Chrome o Edge**. Mantieni le cartelle `css/` e `js/` accanto al file HTML. Puoi anche servire la cartella su `localhost`.
 
-1. **Scegli cartella DICOM** — Seleziona la cartella del fantoccio e concedi il permesso di scrittura per creare l’output.
-2. **Impostazioni** — Per la prima prova lascia attive le miniature, scegli la stima automatica di `z0` e imposta **Vicini per lato (N)** a **0**.
+1. **Scegli cartella DICOM** — Seleziona la cartella del fantoccio sul CD/DVD o sul disco locale. La scansione richiede solo la lettura. Lascia il CD inserito fino alla fine della copia.
+   - **Scegli cartella di salvataggio** — Seleziona una cartella scrivibile e autorizza la scrittura. Il pulsante **Crea cartelle** si attiva quando la destinazione è selezionata e il piano contiene almeno un file senza errori.
+2. **Impostazioni** — Per la prima prova attiva le miniature se vuoi controllare le immagini (disattivate inizialmente per ridurre le letture da CD), scegli la stima automatica di `z0` e imposta **Vicini per lato (N)** a **0**.
 3. **Anteprima** — Controlla istanza, posizione, scostamento dal centro e avvisi. Deseleziona le serie o i singoli moduli che vuoi escludere.
 4. **Crea cartelle** — Conferma la copia. Segui l’avanzamento e usa **Copia registro** per conservare il resoconto. **Annulla** interrompe il processo tra due file.
 
@@ -92,6 +93,12 @@ La selezione esclude scout e localizer, immagini secondarie o derivate, riepilog
 
 </details>
 
+## Correzione visiva di CTP682
+
+In anteprima ogni serie ha un cursore ordinato per coordinata z crescente. Trascinalo oppure usa le frecce o i pulsanti −1 e +1. Per confermare la fetta già mostrata senza spostarla, premi **Usa questa fetta**. Controlla che l’inserto sia centrato. Le altre miniature seguono le posizioni a +40, +80, +120 e +160 mm. Un centro fuori volume viene segnalato e non viene esportato.
+
+Lo zero visivo della singola serie prevale sulle impostazioni generali fino a **Ripristina serie** o a una nuova scansione. Il manifest riporta `z0_method` uguale a `visual` e la posizione in `z0_mm`. Le immagini compresse richiedono un visualizzatore esterno per la verifica.
+
 ## Output
 
 Ogni cartella di acquisizione contiene direttamente i DICOM e il relativo manifest. Ecco un esempio con nomi DICOM abbreviati per leggibilità.
@@ -135,7 +142,7 @@ Acq02_120kV_5p0mm_20261210_161844
 | `{date}`, `{time}` | Data e ora di acquisizione DICOM | `20261210`, `161844` |
 | `{studydate}`, `{kernel}` | Data dello studio e kernel | `20261210`, `UB` |
 
-- Lascia vuoto **Contenitore di output** per creare le cartelle direttamente nella directory scelta. Un token sconosciuto blocca la copia. **Ripristina predefiniti** recupera i modelli iniziali.
+- Lascia vuoto **Contenitore di output** per creare le cartelle direttamente nella cartella di salvataggio. Un token sconosciuto blocca la copia. **Ripristina predefiniti** recupera i modelli iniziali.
 - I nomi delle cartelle ammettono lettere ASCII, cifre, trattini e underscore, fino a 64 caratteri. I nomi riservati Windows ricevono il prefisso `X_`.
 - I DICOM conservano il nome originale. In caso di collisione l’app aggiunge `_02`, `_03` e così via, ignorando le differenze tra maiuscole e minuscole.
 - L’app riutilizza il contenitore `AutoQA_Input` e lo esclude dalla scansione. Crea una nuova cartella per ogni acquisizione senza scrivere in quelle già presenti.

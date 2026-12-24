@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catphan 700 Splitter - preparazione input AutoQA</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+      <div>
+        <h1>Catphan 700 Splitter</h1>
+        <p class="sub">Per ogni serie CT copia in una cartella dedicata solo le fette centrali dei moduli da analizzare, pronte per AutoQA</p>
+      </div>
+    </div>
+    <span class="pill" id="version"></span>
+  </header>
+
+  <div id="unsupported" class="banner error" hidden>
+    <strong>Browser non supportato.</strong>
+    Questo browser non supporta l'accesso alle cartelle (File System Access API).
+    Usa Google Chrome o Microsoft Edge (versione recente), aprendo la pagina da file:// o da http://localhost.
+  </div>
+
+  <div id="startup" class="banner error" role="alert">Avvio non completato. Apri il file in Chrome o Edge sul computer. Se usi lo ZIP, estrai tutte le cartelle prima di aprire index.html.</div>
+  <main>
+    <section class="card step" id="step1">
+      <div class="step-head"><span class="num">1</span><h2>Cartella DICOM</h2></div>
+      <div class="row">
+        <button id="btnPick" class="primary">Scegli cartella DICOM</button>
+        <div class="folder-info" id="folderInfo" role="status">Nessuna cartella selezionata</div>
+      </div>
+      <div class="row" style="margin-top: 0.75rem">
+        <button id="btnOutput" class="primary">Scegli cartella di salvataggio</button>
+        <div class="folder-info" id="outputInfo" aria-live="polite">Nessuna destinazione selezionata</div>
+      </div>
+      <progress id="scanProgress" value="0" max="1" hidden></progress>
+      <div id="scanSummary" class="summary" hidden></div>
+    </section>
+
+    <section class="card step" id="step2">
+      <div class="step-head"><span class="num">2</span><h2>Impostazioni</h2></div>
+      <div class="grid">
+        <fieldset>
+          <legend>Fette</legend>
+          <label>Vicini per lato (N)
+            <input type="number" id="neighbors" min="0" max="10" step="1" value="0">
+          </label>
+          <p class="hint">Predefinito 0: solo la fetta centrale di ogni modulo. Con N &gt; 0 si aggiungono N fette per lato, senza uscire dal modulo (40 mm).</p>
+          <label class="inline"><input type="checkbox" id="thumbs"> Mostra tutte le miniature anche prima della correzione</label>
+        </fieldset>
+        <fieldset>
+          <legend>Centro CTP682 (z0)</legend>
+          <label class="inline"><input type="radio" name="z0mode" value="auto" checked> Stima automatica (bordo del fantoccio)</label>
+          <label class="inline"><input type="radio" name="z0mode" value="manual"> Valore manuale</label>
+          <label>z0 CTP682 (mm)
+            <input type="number" id="z0" step="0.1" value="0" disabled>
+          </label>
+          <p class="hint">Gli altri moduli sono a +40, +80, +120, +160 mm (manuale Catphan 700). Se la stima fallisce si usa 0.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Moduli</legend>
+          <div id="moduleToggles" class="modules"></div>
+          <p class="hint">Applica la scelta a tutte le acquisizioni; si puo' poi rifinire riga per riga.</p>
+        </fieldset>
+        <fieldset class="wide">
+          <legend>Nomi delle cartelle</legend>
+          <label>Contenitore di output (vuoto = direttamente nella cartella di salvataggio)
+            <input type="text" id="tplContainer" spellcheck="false">
+          </label>
+          <label>Cartella serie (una per acquisizione, contiene direttamente le fette dei moduli)
+            <input type="text" id="tplAcq" spellcheck="false">
+          </label>
+          <div class="tpl-preview" id="tplPreview"></div>
+          <p class="hint">Token: <code>{acq}</code> <code>{series}</code> <code>{kv}</code> <code>{ma}</code> <code>{mas}</code> <code>{thk}</code> <code>{date}</code> <code>{time}</code> <code>{studydate}</code> <code>{kernel}</code>. I file copiati mantengono il nome originale.
+            I nomi vengono ripuliti (solo A-Z a-z 0-9 _ -, decimali con <code>p</code>, max 64 caratteri). Se una cartella esiste gia' si aggiunge <code>_02</code>, <code>_03</code>...
+          </p>
+          <button id="btnResetTpl" class="ghost small">Ripristina predefiniti</button>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="card step" id="step3">
+      <div class="step-head"><span class="num">3</span><h2>Anteprima</h2><span class="muted" id="planTotals"></span></div>
+      <div id="planErrors" class="banner error" hidden></div>
+      <div id="divergence" class="banner warn" hidden></div>
+      <p class="hint">Scorri fino al centro dell’inserto CTP682 con il cursore o i tasti freccia. La correzione prevale sullo zero generale solo per questa serie. Verifica le altre quattro immagini prima della copia.</p>
+      <div id="calibrations"></div>
+      <div class="table-wrap">
+        <table id="preview">
+          <thead>
+            <tr>
+              <th>Usa</th><th>Acq</th><th>Serie</th><th>Spessore</th><th>kV</th><th>mAs / pitch</th><th>N fette</th><th>Range z (mm)</th>
+              <th>Modulo</th><th>Cartella serie / file</th><th>Istanze</th><th>z (mm)</th><th>Avvisi</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody"><tr><td colspan="13" class="empty">Scegli una cartella per vedere l'anteprima.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card step" id="step4">
+      <div class="step-head"><span class="num">4</span><h2>Copia</h2></div>
+      <div class="row">
+        <button id="btnCreate" class="primary" disabled>Crea cartelle</button>
+        <button id="btnCancel" class="ghost" disabled>Annulla</button>
+        <span class="muted">I file vengono solo COPIATI: gli originali non vengono modificati, spostati o cancellati.</span>
+      </div>
+      <progress id="writeProgress" value="0" max="1"></progress>
+      <div class="log-head">
+        <h3>Registro</h3>
+        <button id="btnCopyLog" class="ghost small">Copia registro</button>
+      </div>
+      <pre id="log" class="log" aria-live="polite"></pre>
+    </section>
+  </main>
+
+  <footer>Catphan 700 Splitter &middot; funziona offline &middot; nessun dato lascia il computer</footer>
+
+  <script src="js/dicom-parser.js"></script>
+  <script src="js/catphan-core.js"></script>
+  <script src="js/fs-writer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
